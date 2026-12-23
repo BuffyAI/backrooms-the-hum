@@ -1,6 +1,6 @@
 # BACKROOMS: THE HUM
 
-A first-person VHS survival horror game in two levels. You are a videographer with a shoulder camera, a flash unit and a hazmat suit. Find five tapes recorded by Mara Voss, play them on the vintage TV in the safe alcove, and the door to the next level opens.
+A first-person VHS survival horror game in real-time 3D, in two levels. You are a videographer with a shoulder camera, a flash unit and a hazmat suit. Find five tapes recorded by Mara Voss, play them on the vintage TV in the safe alcove, and the door to the next level opens.
 
 **Play:** https://buffyai.github.io/backrooms-the-hum/
 
@@ -10,7 +10,7 @@ A first-person VHS survival horror game in two levels. You are a videographer wi
 
 | Input | Action |
 | --- | --- |
-| `W A S D` / arrow keys | Move |
+| `W A S D` / arrow keys | Move and turn |
 | Mouse | Look around (click the screen to lock the pointer) |
 | `Shift` | Run (louder — the Wire hears you) |
 | `E` | Take tape / use TV / try door |
@@ -36,15 +36,20 @@ White tile, warm shallow water and dripping ceilings. Three tapes wait here: *03
 
 ## Features
 
-- 2D canvas raycaster at 640x360 (shown at 960x540) with procedural 128px textures, floor and ceiling casting, a flashlight cone, fog, water shimmer and a VHS overlay.
-- **Blender-rendered sprites**: the Wire (lumpy sack head, rusted wire limbs), the VORTRAX vintage TV, the cassette tapes and the hazmat first-person viewmodel (camera with viewfinder screens, REC LED and flash reflector).
+- **Real-time 3D engine** (Three.js r160, bundled locally) with a first-person camera, free mouse look, a flashlight spot light, fog, point lights, an instanced wall and pillar mesh, a shimmering water floor and a separate viewmodel pass so the arms never clip into walls.
+- **Blender-made GLB models** in `models/`:
+  - `wire.glb` — the monster: lumpy sack head and rusted wire limbs on a 12-bone armature with four skeletal animations (`Idle`, `Walk`, `Stalk`, `Lunge`). It walks when roaming, hunches and reaches when chasing, freezes in the flash with a cold glow, and lunges at the camera when it catches you.
+  - `viewmodel.glb` — hazmat sleeves, gloves, and the shoulder camera with lens rings, viewfinder screens, REC LED and ribbed silver flash reflector. It bobs when you walk, sways when you turn, kicks on the flash and on recoil.
+  - `tv.glb` — the VORTRAX wooden TV with a live CRT screen, speaker slats, knobs and VHS slot, standing on a table in the alcove.
+  - `tape.glb` — the cassette tapes, floating and turning on small crates.
+- **3D set pieces**: the EXIT door slides open with a green light when the archive is complete, and the death scare is a 3D camera lunge, not a picture.
 - **Voice acting** (Fish Audio): narrator intro, five Mara Voss tapes, and two ending lines.
 - **All sound is synthesised** with WebAudio: lobby hum, pool ambience and drips, footsteps, TV static, stings, the flash, a blood-curdling death scream and an original ending score.
-- Story, subtitles, ending sequence with run stats, pause and respawn.
+- Story, subtitles, 2D vintage TV interface, ending sequence with run stats, pause and respawn.
 
 ## Run locally
 
-The game needs to be served over HTTP (it loads PNG sprites and MP3 voices with `fetch`):
+The game needs to be served over HTTP (it loads GLB models, textures and MP3 voices):
 
 ```
 python -m http.server 8791 --bind 127.0.0.1 --directory backrooms
@@ -55,13 +60,16 @@ python -m http.server 8791 --bind 127.0.0.1 --directory backrooms
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page, styles, overlays |
+| `index.html` | Page, styles, WebGL + HUD canvases, overlays |
 | `story.js` | Levels, tapes, voice lines, subtitles |
 | `art.js` | Procedural textures, OSD, TV screen drawing |
 | `audio.js` | WebAudio synthesis, voices, scream, ending score |
-| `engine.js` | Raycaster renderer, sprites, pathfinding |
+| `engine.js` | Level data, collision, line of sight, monster pathfinding |
+| `world3d.js` | Three.js scene, GLB models, skeletal animation, viewmodel, jumpscare |
 | `game.js` | Game flow, TV, monster AI, input |
-| `art/*.png` | Blender renders |
+| `models/*.glb` | Blender-made 3D models and animations |
+| `vendor/` | Three.js r160, GLTFLoader, BufferGeometryUtils, SkeletonUtils |
+| `art/*.png` | Earlier Blender renders (promo art) |
 | `audio/voice/*.mp3` | Voice lines |
 
 ## Disclaimer

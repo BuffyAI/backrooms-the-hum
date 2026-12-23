@@ -8,12 +8,13 @@
   var overlay = document.getElementById('overlay');
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function w3() { return window.BR_W3D; }
 
   var G = {
     mode: 'boot', t: 0, last: 0, levelIdx: 0, lv: null, player: { x: 2.5, y: 2.5, a: 0 },
     keys: {}, bag: {}, stats: { flashes: 0, deaths: 0 }, playTime: 0,
     battery: 100, flashT: 0, flashCd: 0, burst: 0, kick: 0, walkT: 0, stepT: 0, msg: '', msgT: 0,
-    bandStart: -10, bandTimer: 3, hadLock: false, sens: 0.0022, curSub: null, interact: null,
+    bandStart: -10, bandTimer: 3, hadLock: false, sens: 0.0022, curSub: null, interact: null, pitch: 0,
     moving: false, running: false, deathT: 0, deathShown: false, endStage: '', bootErr: false, dripT: 2
   };
   var TV = null;
@@ -47,13 +48,14 @@
     G.mode = 'title'; G.curSub = null; TV = null;
     stopAudioForMenu();
     G.lv = ENG.buildLevel(STORY.levels[0]);
-    G.player = { x: 3.5, y: 3.5, a: 0.4 };
+    G.player = { x: 3.5, y: 3.5, a: 0.4 }; G.pitch = 0;
+    if (w3() && w3().initOk) { w3().buildLevel(G.lv); w3().setMode('title'); }
     var help = STORY.help.map(function (h) { return '<li>' + h + '</li>'; }).join('');
     showOverlay('<div class="titleCard"><div class="vhsTag">▶ PLAY&nbsp;&nbsp;SP&nbsp;&nbsp;0:00:00</div>' +
       '<h1>BACKROOMS<span>:</span><br>THE HUM</h1><p class="tag">' + STORY.tagline + '</p>' +
       '<div class="btnRow"><button class="btn" id="btnStart">▶ INSERT TAPE — START</button></div>' +
       '<details class="help"><summary>HOW TO PLAY</summary><ul>' + help + '</ul></details>' +
-      '<p class="warn">Headphones recommended. Flashing lights, loud sounds and sudden scares. Made with Blender renders, hand-made textures and voice lines by Fish Audio.</p></div>');
+      '<p class="warn">Headphones recommended. Flashing lights, loud sounds and sudden scares. Real-time 3D with Blender models, skeletal animation, hand-made textures and voice lines by Fish Audio.</p></div>');
     document.getElementById('btnStart').addEventListener('click', function () { startIntro(); });
     screen.style.cursor = 'default';
   }
@@ -77,8 +79,9 @@
     G.levelIdx = idx;
     var def = STORY.levels[idx];
     G.lv = ENG.buildLevel(def);
-    G.player = { x: G.lv.start.x, y: G.lv.start.y, a: G.lv.startA };
+    G.player = { x: G.lv.start.x, y: G.lv.start.y, a: G.lv.startA }; G.pitch = 0;
     G.burst = 0; G.flashT = 0; G.flashCd = 0; G.battery = 100; G.walkT = 0; G.stepT = 0; G.msg = ''; G.msgT = 0; G.kick = 0; G.hadLock = false;
+    if (w3() && w3().initOk) { w3().buildLevel(G.lv); w3().setMode('paused'); }
     G.mode = 'levelcard';
     if (document.pointerLockElement) document.exitPointerLock();
     if (AU.ctx) {
@@ -95,13 +98,14 @@
   }
   function startPlay() {
     if (G.mode !== 'levelcard' && G.mode !== 'paused' && G.mode !== 'dead') return;
-    hideOverlay(); G.mode = 'play'; requestLock();
+    hideOverlay(); G.mode = 'play'; if (w3()) w3().setMode('play'); requestLock();
   }
   function pause() {
     if (G.mode !== 'play') return;
     G.mode = 'paused';
     if (document.pointerLockElement) document.exitPointerLock();
     G.hadLock = false;
+    if (w3()) w3().setMode('paused');
     showOverlay('<div class="veil"><p class="kicker">TAPE PAUSED</p><h2>PAUSED</h2><p class="lead">Take a breath. The Wire waits.</p>' +
       '<div class="btnRow"><button class="btn" id="btnRes">▶ RESUME</button><button class="btn ghost" id="btnQuit">QUIT TO TITLE</button></div>' +
       '<p class="small">ESC OR P TO RESUME</p></div>');
@@ -111,7 +115,7 @@
   }
   function resumePlay() {
     if (G.mode !== 'paused') return;
-    hideOverlay(); G.mode = 'play'; requestLock();
+    hideOverlay(); G.mode = 'play'; if (w3()) w3().setMode('play'); requestLock();
   }
 
   // ---------- death / respawn ----------
@@ -121,6 +125,7 @@
     G.hadLock = false;
     if (document.pointerLockElement) document.exitPointerLock();
     AU.stopVoice(); AU.setStatic(0);
+    if (w3() && w3().initOk) w3().startJumpscare(G);
     AU.playScream();
     screen.style.cursor = 'default';
   }
@@ -131,6 +136,8 @@
     G.player.x = spot.x; G.player.y = spot.y;
     G.player.a = Math.atan2(G.lv.tv.y - spot.y, G.lv.tv.x - spot.x);
     ENG.resetMonster(G.lv);
+    G.pitch = 0;
+    if (w3() && w3().initOk) { w3().endJumpscare(); w3().setMode('play'); }
     G.burst = 0; G.flashT = 0; G.flashCd = 0; G.battery = 100; G.kick = 0;
     G.msg = 'THE TAPE CONTINUES'; G.msgT = 2.6;
     G.mode = 'play'; requestLock();
@@ -201,6 +208,7 @@
     };
     updateTVCounts();
     AU.startTvStatic();
+    if (w3()) w3().setMode('tv');
     screen.style.cursor = 'default';
   }
   function exitTV() {
@@ -209,6 +217,7 @@
     if (AU.ctx) AU.startMonsterStatic();
     TV = null;
     G.mode = 'play';
+    if (w3()) w3().setMode('play');
     G.msg = 'CLICK THE SCREEN TO LOOK AROUND AGAIN'; G.msgT = 3;
     screen.style.cursor = 'crosshair';
   }
@@ -411,22 +420,19 @@
     cx.putImageData(im, 0, 0);
     return wireCv;
   }
-  function drawPlayFrame() {
-    var p = G.player, lv = G.lv, t = G.t;
-    ENG.renderScene(sctx, lv, p, t, G.burst);
-    var mv = G.moving ? 1 : 0.25;
-    var bx = Math.cos(G.walkT) * 7 * mv + Math.sin(t * 1.3) * 2 + G.kick * 8;
-    var by = Math.abs(Math.sin(G.walkT)) * 7 * mv + Math.sin(t * 1.7) * 2.5 + G.kick * 16;
-    if (ENG.vmImg) sctx.drawImage(ENG.vmImg, bx + 46, by + 22, SW * 0.94, SH * 0.94);
+  function drawWorld(dt, kind) {
+    var w = w3();
+    if (w && w.initOk) w.render(G, dt, kind);
+    sctx.clearRect(0, 0, SW, SH);
+    ART.grain(sctx, G.t, 0.055);
+    ART.vignette(sctx);
+  }
+  function drawPlayHUD() {
+    var lv = G.lv, t = G.t;
+    sctx.clearRect(0, 0, SW, SH);
     if (G.flashT > 0) {
       var fv = clamp(G.flashT / 0.24, 0, 1);
-      var gx = 543 + bx, gy = 290 + by;
-      var rad = sctx.createRadialGradient(gx, gy, 4, gx, gy, 160 + 220 * (1 - fv));
-      rad.addColorStop(0, 'rgba(255,255,248,' + (0.95 * fv) + ')');
-      rad.addColorStop(0.3, 'rgba(255,240,190,' + (0.5 * fv) + ')');
-      rad.addColorStop(1, 'rgba(255,220,140,0)');
-      sctx.fillStyle = rad; sctx.fillRect(0, 0, SW, SH);
-      sctx.fillStyle = 'rgba(255,252,235,' + (0.5 * fv) + ')'; sctx.fillRect(0, 0, SW, SH);
+      sctx.fillStyle = 'rgba(255,252,235,' + (0.26 * fv) + ')'; sctx.fillRect(0, 0, SW, SH);
     }
     var found = 0, played = 0;
     for (var i = 0; i < lv.tapes.length; i++) { var st = G.bag[lv.tapes[i].id]; if (st) found++; if (st === 'played') played++; }
@@ -436,13 +442,6 @@
       prompt: promptText(), msg: G.msg, msgT: G.msgT
     });
     ART.grain(sctx, t, 0.05);
-    var age = G.t - G.bandStart;
-    if (age >= 0 && age < 0.6) {
-      var by2 = ((age / 0.6) * 580 - 20) | 0;
-      var ddx = (Math.random() * 20 - 10) | 0;
-      sctx.drawImage(screen, 0, by2, SW, 26, ddx, by2, SW, 26);
-      sctx.fillStyle = 'rgba(255,255,255,0.07)'; sctx.fillRect(0, by2 + 24, SW, 2);
-    }
     ART.vignette(sctx);
   }
   function drawTVFrame() {
@@ -455,18 +454,13 @@
     G.deathT += dt;
     var t = G.deathT;
     if (t < 1.25) {
-      sctx.fillStyle = '#000'; sctx.fillRect(0, 0, SW, SH);
-      var wc = wireCanvas();
-      if (wc) {
-        var sc = 1.5 + t * 0.55;
-        var w = 960 * 0.5 * sc * 1.15, h = w * 2;
-        var jx = (Math.random() * 30 - 15) * (1 - t * 0.4), jy = (Math.random() * 24 - 12);
-        sctx.drawImage(wc, 480 - w / 2 + jx, 250 - h * 0.42 + jy + t * 46, w, h);
-      }
+      var w = w3();
+      if (w && w.initOk && w.level()) w.renderDeath(G, dt);
+      sctx.clearRect(0, 0, SW, SH);
       var pk = Math.max(0, 1 - t / 1.25);
-      if (Math.random() < 0.35) { sctx.fillStyle = 'rgba(255,30,20,' + (0.28 * pk) + ')'; sctx.fillRect(0, 0, SW, SH); }
-      if (Math.random() < 0.22) { sctx.fillStyle = 'rgba(255,255,245,' + (0.32 * pk) + ')'; sctx.fillRect(0, 0, SW, SH); }
-      ART.grain(sctx, G.t, 0.26);
+      if (Math.random() < 0.35) { sctx.fillStyle = 'rgba(255,30,20,' + (0.20 * pk) + ')'; sctx.fillRect(0, 0, SW, SH); }
+      if (Math.random() < 0.2) { sctx.fillStyle = 'rgba(255,255,245,' + (0.10 * pk) + ')'; sctx.fillRect(0, 0, SW, SH); }
+      ART.grain(sctx, G.t, 0.13);
       ART.vignette(sctx);
       overlay.classList.add('hidden');
     } else {
@@ -489,6 +483,7 @@
   function updateTitleAttract() {
     G.player.x = 3.5; G.player.y = 3.5;
     G.player.a = 0.15 + Math.sin(G.t * 0.085) * 1.1;
+    G.pitch = 0.02 + Math.sin(G.t * 0.06) * 0.03;
     G.burst = 0.10;
   }
   function frame(now) {
@@ -499,12 +494,10 @@
     var m = G.mode;
     if (m === 'title') {
       updateTitleAttract();
-      ENG.renderScene(sctx, G.lv, G.player, G.t, 0);
-      ART.grain(sctx, G.t, 0.07);
-      ART.vignette(sctx);
+      drawWorld(dt, 'title');
     } else if (m === 'play') {
       updatePlay(dt);
-      if (G.mode === 'play') drawPlayFrame();
+      if (G.mode === 'play') { drawWorld(dt, 'play'); drawPlayHUD(); }
     } else if (m === 'tv') {
       updateTV(dt);
       drawTVFrame();
@@ -515,16 +508,14 @@
       ART.grain(sctx, G.t, 0.08);
       updateVoiceSubs();
     } else if (m === 'paused' || m === 'levelcard') {
-      ENG.renderScene(sctx, G.lv, G.player, G.t, 0);
-      ART.grain(sctx, G.t, 0.07);
-      ART.vignette(sctx);
+      drawWorld(0, 'paused');
     }
   }
 
   // ---------- input ----------
   screen.addEventListener('mousemove', function (e) {
     if (G.mode === 'play') {
-      if (document.pointerLockElement === screen) G.player.a += e.movementX * G.sens;
+      if (document.pointerLockElement === screen) { G.player.a += e.movementX * G.sens; G.pitch = clamp(G.pitch - e.movementY * G.sens, -1.1, 1.1); }
     } else if (G.mode === 'tv' && TV) {
       var pos = tvPos(e);
       TV.hover = tvHoverAt(pos.x, pos.y);
@@ -578,17 +569,28 @@
   // ---------- boot ----------
   function boot() {
     ART.build();
-    ENG.loadAssets(function (err) {
-      if (err) {
+    var started = false;
+    function start() {
+      if (started) return; started = true;
+      var w = w3();
+      if (!w || !w.initOk) {
         G.bootErr = true;
-        showOverlay('<div class="veil"><h2>SOMETHING IS WRONG</h2><p class="lead">' + err + '</p></div>');
+        showOverlay('<div class="veil"><h2>WEBGL IS NOT AVAILABLE</h2><p class="lead">This game needs WebGL for its 3D graphics. Open it in a current desktop browser and turn hardware acceleration on.</p></div>');
         return;
       }
-      G.lv = ENG.buildLevel(STORY.levels[0]);
-      G.player = { x: 10.5, y: 9.6, a: 0.4 };
-      showTitle();
-      requestAnimationFrame(function (n) { G.last = n; requestAnimationFrame(frame); });
-    });
+      w.loadModels(function (err) {
+        if (err) {
+          G.bootErr = true;
+          showOverlay('<div class="veil"><h2>SOMETHING IS WRONG</h2><p class="lead">' + err + '</p></div>');
+          return;
+        }
+        G.lv = ENG.buildLevel(STORY.levels[0]);
+        G.player = { x: 3.5, y: 3.5, a: 0.4 }; G.pitch = 0;
+        showTitle();
+        requestAnimationFrame(function (n) { G.last = n; requestAnimationFrame(frame); });
+      });
+    }
+    if (w3()) start(); else window.addEventListener('br-w3d-ready', start, { once: true });
   }
 
   // debug / test hook
@@ -598,7 +600,8 @@
     give: function (id) { G.bag[id] = 'found'; var lv = G.lv; for (var i = 0; i < lv.tapes.length; i++) if (lv.tapes[i].id === id) lv.tapes[i].taken = true; },
     tp: function (x, y, a) { G.player.x = x; G.player.y = y; if (a !== undefined) G.player.a = a; },
     skipIntro: skipIntro, beginLevel: beginLevel, startPlay: startPlay, pause: pause, exitTV: exitTV, enterTV: enterTV,
-    flash: doFlash, interact: interact, die: die, ending: startEnding, respawn: respawn
+    flash: doFlash, interact: interact, die: die, ending: startEnding, respawn: respawn,
+    w3: w3
   };
 
   boot();
