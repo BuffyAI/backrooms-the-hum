@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Backrooms: The Hum</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: "Courier New", ui-monospace, Menlo, Consolas, monospace; color: #f1e7cc; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #000; }
+  #wrap { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  #screen { display: block; width: 100%; height: 100%; image-rendering: auto; cursor: crosshair; }
+  #scan { position: absolute; inset: 0; pointer-events: none; background:
+      repeating-linear-gradient(to bottom, rgba(0,0,0,0.22) 0px, rgba(0,0,0,0.22) 1px, rgba(255,255,255,0.015) 1px, rgba(255,255,255,0.015) 3px);
+      box-shadow: inset 0 0 140px rgba(0,0,0,0.75); animation: flick 4.2s infinite steps(1); }
+  @keyframes flick { 0% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: 0.92; } 49% { opacity: 1; } 82% { opacity: 1; } 83% { opacity: 0.95; } 84% { opacity: 1; } }
+  #overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
+      background: radial-gradient(ellipse at 50% 40%, rgba(10, 10, 8, 0.78), rgba(2, 2, 3, 0.96)); backdrop-filter: blur(1.5px); }
+  #overlay.hidden { display: none; }
+  .titleCard, .veil { width: min(720px, 94vw); text-align: center; }
+  .vhsTag { display: inline-block; font-size: 13px; letter-spacing: 0.22em; color: #d9cfae; border: 1px solid rgba(241, 231, 204, 0.35); padding: 5px 12px; border-radius: 3px; margin-bottom: 18px; background: rgba(0, 0, 0, 0.35); }
+  .titleCard h1 { margin: 0; font-size: clamp(30px, 6.4vw, 64px); line-height: 1.04; letter-spacing: 0.06em; color: #ffe3a0;
+      text-shadow: 0 0 22px rgba(255, 176, 64, 0.55), 0 0 2px #fff, 3px 0 0 rgba(255, 60, 40, 0.35), -3px 0 0 rgba(60, 200, 255, 0.28); }
+  .titleCard h1 span { color: #ff8a3c; }
+  .tag { margin: 12px 0 26px; font-size: clamp(13px, 1.7vw, 16px); letter-spacing: 0.14em; color: #cdbf9c; }
+  .btnRow { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 8px 0 20px; }
+  .btn { display: inline-block; text-decoration: none; font: inherit; font-weight: 700; font-size: 15px; letter-spacing: 0.1em; padding: 12px 24px; border-radius: 5px; border: 1px solid #2a1804; cursor: pointer;
+      color: #241404; background: linear-gradient(#ffe4a0, #f2a93b); box-shadow: 0 4px 18px rgba(255, 150, 40, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.6); transition: transform .1s, filter .15s; }
+  .btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: rgba(0, 0, 0, 0.35); color: #ffe3a0; border: 1px solid rgba(255, 227, 160, 0.45); box-shadow: none; }
+  .help { text-align: left; margin: 6px auto 16px; width: min(560px, 92vw); background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255, 227, 160, 0.18); border-radius: 6px; padding: 10px 16px; font-size: 13px; color: #d9cfae; }
+  .help summary { cursor: pointer; color: #ffe3a0; letter-spacing: 0.08em; font-weight: 700; }
+  .help ul { margin: 8px 0 2px; padding-left: 18px; line-height: 1.65; }
+  .warn { font-size: 12px; color: #a99c7f; letter-spacing: 0.04em; margin: 6px 0 0; line-height: 1.5; }
+  .kicker { font-size: 13px; letter-spacing: 0.34em; color: #ffb45a; margin: 0 0 8px; }
+  .veil h2 { margin: 0 0 10px; font-size: clamp(26px, 5.4vw, 52px); letter-spacing: 0.1em; color: #ffe3a0; text-shadow: 0 0 24px rgba(255, 160, 60, 0.45); }
+  .veil .lead { font-size: clamp(13px, 1.6vw, 15px); color: #cdbf9c; line-height: 1.65; margin: 0 auto 14px; max-width: 600px; letter-spacing: 0.03em; }
+  .veil .subtitle { font-size: clamp(16px, 2.2vw, 21px); line-height: 1.55; color: #fff3cf; min-height: 3.1em; margin: 14px auto 10px; max-width: 640px; text-shadow: 0 0 14px rgba(255, 190, 90, 0.35); }
+  .veil .subtitle.dim { color: #8f866f; }
+  .veil .small { font-size: 12px; color: #9a8f76; letter-spacing: 0.08em; }
+  .veil .stats { display: inline-block; margin: 10px auto 6px; padding: 10px 18px; border: 1px solid rgba(255, 227, 160, 0.22); background: rgba(0, 0, 0, 0.4); border-radius: 6px; font-size: 13px; line-height: 1.8; color: #e6d9b6; text-align: left; }
+  .veil .scream { font-size: clamp(34px, 8vw, 84px); letter-spacing: 0.12em; color: #ff3b2e; text-shadow: 0 0 30px rgba(255, 40, 20, 0.7), 0 0 3px #fff; margin: 0 0 6px; animation: shake .09s infinite; }
+  @keyframes shake { 0% { transform: translate(1px, -1px) rotate(-0.6deg); } 50% { transform: translate(-2px, 1px) rotate(0.7deg); } 100% { transform: translate(1px, 1px) rotate(-0.3deg); } }
+  .veil .tiny { font-size: 11px; color: #8d836c; letter-spacing: 0.14em; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="wrap">
+    <canvas id="screen" width="960" height="540"></canvas>
+    <div id="scan"></div>
+  </div>
+</div>
+<div id="overlay" class="hidden"></div>
+<script src="story.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
